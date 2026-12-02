@@ -99,7 +99,7 @@ namespace rcs::manager
             return true;
         }
         const auto offset = races[raceIndices.find(current)->second].offset;
-        return !std::ranges::binary_search(it->second, offset);
+        return !std::ranges::contains(it->second, offset);
     }
 
     auto GetRaceProxy(const RE::TESRace* race) noexcept
@@ -194,19 +194,21 @@ namespace rcs::manager
 #undef X
         }
 
-        void HeadPartFormIdListAdder::AddRace(RE::TESRace* race, std::string_view type) const
+        void HeadPartFormIdListAdder::AddRace(RE::TESRace* race, std::uint32_t typeMask) const
         {
-#define X(TYPE)                      \
-    if (type == #TYPE##sv) {         \
-        Add##TYPE(race);             \
-        return;                      \
-    }                                \
-    if (type == #TYPE "Vampire"sv) { \
-        Add##TYPE##Vampire(race);    \
-        return;                      \
-    }
-            HEAD_PART_TYPES
+            for (auto mask = typeMask; mask; mask &= mask - 1) {
+                switch (static_cast<headpart::Type>(std::countr_zero(mask))) {
+#define X(TYPE)                   \
+    case Type::TYPE:              \
+        Add##TYPE(race);          \
+        break;                    \
+    case Type::TYPE##Vampire:     \
+        Add##TYPE##Vampire(race); \
+        break;
+                    HEAD_PART_TYPES
 #undef X
+                }
+            }
         }
 
 // race lists

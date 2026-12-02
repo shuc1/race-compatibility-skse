@@ -105,8 +105,7 @@ namespace rcs::manager
             return Mix(Mix(0x9e3779b9u + nameHash) + 0x9e3779b9u + stateHash);
         }
     };
-    // Each function stores sorted, unique group offsets allowed to use proxies.
-    using FunctionExclusions = std::unordered_map<FunctionKey, std::vector<std::size_t>, FunctionKeyHash, std::equal_to<>>;
+    using FunctionExclusions = std::unordered_map<FunctionKey, std::vector<std::size_t>, FunctionKeyHash, std::equal_to<>>;  // sorted and unique group offsets
     inline std::unordered_map<RE::BSFixedString, FunctionExclusions, RE::BSCRC32<RE::BSFixedString>> getRaceExclusions{};
 
     // emplace
@@ -130,12 +129,22 @@ namespace rcs::manager
 
     namespace headpart
     {
+        enum class Type : std::uint32_t
+        {
+#define X(TYPE) TYPE,
+            HEAD_PART_TYPES
+#undef X
+#define X(TYPE) TYPE##Vampire,
+                HEAD_PART_TYPES
+#undef X
+        };
+
         class HeadPartFormIdListAdder
         {
         public:
             HeadPartFormIdListAdder();
             [[nodiscard]] bool IsInitialized() const;
-            void               AddRace(RE::TESRace* race, std::string_view type) const;
+            void               AddRace(RE::TESRace* race, std::uint32_t typeMask) const;
 
         private:
 #define X(LIST) RE::BGSListForm*(LIST){ nullptr };

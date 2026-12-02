@@ -5,6 +5,14 @@
 
 namespace rcs::config
 {
+    namespace
+    {
+        struct ConfigReadOptions : glz::opts
+        {
+            bool validate_utf8 = false;
+        };
+    }
+
     bool ConfigProcessor::Run()
     {
         // check initialization
@@ -82,13 +90,16 @@ namespace rcs::config
     {
         const auto filename{ path.filename().string() };
         logs::info("{}:"sv, filename);
-        auto buffer = glz::file_to_buffer(path.string());
-        auto content = glz::read_json<RawPluginConfigFileContent>(buffer);
-        if (!content) {
-            logs::error("Failed to read config/{} for \"{}\""sv, filename, glz::format_error(content));
+
+        configBuffer.clear();
+        RawPluginConfigFileContent content{};
+        if (const auto ec = glz::read_file_json<ConfigReadOptions{}>(content, path.string(), configBuffer);
+            ec) {
+            logs::error("Failed to read config/{}: {}"sv,
+                filename, glz::format_error(ec, configBuffer));
             return;
         }
-        auto& settings = content.value().settings;
+        const auto& settings = content.settings;
         if (!settings.alternateForms.empty()) {
             ProcessAlternateForms(settings.alternateForms);
         }
@@ -110,7 +121,7 @@ namespace rcs::config
         }
     }
 
-    void ConfigProcessor::ProcessGetRaceExclusions(const std::vector<GetRaceExclusion>& exclusions)
+    void ConfigProcessor::ProcessGetRaceExclusions(const std::vector<RawGetRaceExclusion>& exclusions)
     {
         for (const auto& raw : exclusions | std::views::reverse) {
             std::unordered_set<const RE::TESRace*> unlessProxyMatches{};
@@ -170,13 +181,16 @@ namespace rcs::config
     {
         const auto filename{ path.filename().string() };
         logs::info("{}:"sv, filename);
-        auto       buffer = glz::file_to_buffer(path.string());
-        const auto content = glz::read_json<RawRaceConfigFileContent>(buffer);
-        if (!content) {
-            logs::error("Failed to read {} for \"{}\""sv, filename, glz::format_error(content));
+
+        configBuffer.clear();
+        RawRaceConfigFileContent content{};
+        if (const auto ec = glz::read_file_json<ConfigReadOptions{}>(content, path.string(), configBuffer);
+            ec) {
+            logs::error("Failed to read {}: {}"sv,
+                filename, glz::format_error(ec, configBuffer));
             return;
         }
-        ProcessRaceConfigEntries(filename, content.value().entries);
+        ProcessRaceConfigEntries(filename, content.entries);
     }
 
     void ConfigProcessor::ProcessRaceConfigEntries(std::string_view filename, const std::vector<RawConfigEntry>& entries)
@@ -263,29 +277,10 @@ namespace rcs::config
             // reserve space to avoid multiple allocations; similar to allocating all at once and then resizing
             // refer to: https://godbolt.org/z/T9za7v1cb
             overrides.reserve(raw.armor.overrides.size());
+            using Slot = RE::BGSBipedObjectForm::BipedObjectSlot;
             for (const auto& [slots, form] : raw.armor.overrides) {
-                if (slots.empty()) {
-                    continue;
-                }
-                const auto* varProxy = LookupRace(form);
-                if (!varProxy) {
-                    continue;
-                }
-                using Slot = RE::BGSBipedObjectForm::BipedObjectSlot;
-#ifdef SKYRIMVR
-#    define TEnumSet EnumSet
-#endif
-                auto slotSet = REX::TEnumSet<Slot, std::uint32_t>{};
-#ifdef SKYRIMVR
-#    undef TEnumSet
-#endif
-                for (const auto& slot : slots) {
-                    if (slot >= 30 && slot <= 61) {
-                        slotSet.set(static_cast<Slot>(1u << (slot - 30)));
-                    }
-                }
-                if (slotSet.underlying()) {
-                    overrides.emplace_back(varProxy, slotSet.get());
+                if (const auto* proxy = LookupRace(form)) {
+                    overrides.emplace_back(proxy, static_cast<Slot>(slots.value));
                 }
             }
         }
@@ -307,9 +302,7 @@ namespace rcs::config
         }
         manager::EmplaceArmorOverrides(proxy.form, std::move(proxy.armor.overrides));
 
-        for (const auto& type : proxy.headPart) {
-            adder.AddRace(proxy.form, type);
-        }
+        adder.AddRace(proxy.form, proxy.headPart);
     }
 
     bool ProcessConfigs()
