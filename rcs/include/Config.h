@@ -105,7 +105,7 @@ namespace rcs::config
         RaceProxy    ParseRaceProxy(const RawRaceProxy& raw, RE::TESRace* race);
         RE::TESRace* LookupRace(std::string_view form);
         // apply
-        void ApplyRaceProxy(RaceProxy&& proxy) const;
+        void ApplyRaceProxy(RaceProxy&& proxy, std::size_t offset) const;
 
         std::filesystem::path                                    configDir{ CONFIG_DIR };
         manager::headpart::HeadPartFormIdListAdder               adder;

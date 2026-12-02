@@ -1,26 +1,11 @@
 #include "RaceManager.h"
-#include "RE/T/TESRace.h"
 
 namespace rcs::manager
 {
-    namespace
+    void EmplaceRaceProxy(const RE::TESRace* race, const RE::TESRace* proxy, std::size_t offset) noexcept
     {
-        std::vector<std::vector<const RE::TESRace*>> raceGroups{};
-        std::vector<const RE::TESRace*>              alternateForms{};
-    }
-
-    void EmplaceRaceGroup(std::vector<const RE::TESRace*>&& races)
-    {
-        if (!races.empty()) {
-            raceGroups.emplace_back(std::move(races));
-        }
-    }
-
-    void EmplaceRaceProxy(const RE::TESRace* race, const RE::TESRace* proxy) noexcept
-    {
-        if (race && proxy) {
-            raceProxies.try_emplace(race, proxy);
-        }
+        raceIndices.emplace(race, manager::races.size());
+        races.emplace_back(race, proxy, offset);
     }
 
     void EmplaceConditionProxies(const RE::TESRace* race, std::vector<const RE::TESRace*>&& proxies) noexcept
@@ -30,10 +15,10 @@ namespace rcs::manager
         }
     }
 
-    void EmplaceArmorRaceProxies(const RE::TESRace* race, std::vector<ArmorOverride>&& proxies) noexcept
+    void EmplaceArmorOverrides(const RE::TESRace* race, std::vector<ArmorOverride>&& proxies) noexcept
     {
         if (race && !proxies.empty()) {
-            armorRaceProxies.try_emplace(race, std::move(proxies));
+            armorOverrides.try_emplace(race, std::move(proxies));
         }
     }
 
@@ -64,8 +49,8 @@ namespace rcs::manager
     auto ResolveArmorParentRace(const RE::TESObjectARMA* armor_addon, const RE::TESRace* race) noexcept
         -> const RE::TESRace*
     {
-        if (const auto it = armorRaceProxies.find(race);
-            it != armorRaceProxies.end()) {
+        if (const auto it = armorOverrides.find(race);
+            it != armorOverrides.end()) {
             auto& slots = armor_addon->bipedModelData.bipedObjectSlots;
             for (const auto& [proxy, slotMask] : it->second) {
                 if (slots.any(slotMask)) {
@@ -82,98 +67,49 @@ namespace rcs::manager
         return race && std::ranges::contains(alternateForms, race);
     }
 
-    void BindLoadedExclusionFunctions()
+    auto IsGetRaceExcluded(const RE::BSScript::StackFrame* frame, const RE::TESRace* current) noexcept
+        -> bool
     {
-        // Bind scripts already loaded before hook installation without loading new ones.
-        if (const auto* vm = RE::BSScript::Internal::VirtualMachine::GetSingleton()) {
-            for (const auto& script : scriptBindings) {
-                RE::BSTSmartPointer<RE::BSScript::ObjectTypeInfo> type{};
-                if (vm->GetScriptObjectTypeNoLoad(script.name, type) && type) {
-                    RefreshExclusionFunctions(type.get(), script);
-                }
-            }
-        }
-    }
+        // non-null GetRace caller frame should be a ScriptFunction.
+        // owningObjectType should be non-null.
+        // check anyway
 
-    void RefreshExclusionFunctions(const RE::BSScript::ObjectTypeInfo* type, const ScriptBinding& script)
-    {
-        using ScriptFunction = RE::BSScript::Internal::ScriptFunction;
-        static const auto scriptVtable = ScriptFunction::VTABLE[0].address();
-
-        for (const auto& function : script.functions) {
-            const auto find = [&](const auto* table, std::uint32_t count) -> const RE::BSScript::IFunction* {
-                for (const auto& entry : std::span{ table, count }) {
-                    const auto* binding = entry.func.get();
-                    if (!binding) {
-                        continue;
-                    }
-                    std::uintptr_t vtable;
-                    std::memcpy(&vtable, reinterpret_cast<const std::byte*>(binding), sizeof(vtable));
-                    if (vtable != scriptVtable) {
-                        continue;
-                    }
-                    const auto* scriptFunction = static_cast<const ScriptFunction*>(binding);
-                    if (scriptFunction->name == function.name) {
-                        return binding;
-                    }
-                }
-                // A miss clears the previous version's pointer.
-                return nullptr;
-            };
-
-            auto resolved = [&]() -> const RE::BSScript::IFunction* {
-                if (function.state.empty()) {
-                    if (const auto* binding = find(type->GetMemberFuncIter(), type->GetNumMemberFuncs())) {
-                        return binding;
-                    }
-                    return find(type->GetGlobalFuncIter(), type->GetNumGlobalFuncs());
-                }
-                for (const auto& state : std::span{ type->GetNamedStateIter(), type->GetNumNamedStates() }) {
-                    if (state.name == function.state) {
-                        return find(state.GetFuncIter(), state.GetNumFuncs());
-                    }
-                }
-                return nullptr;
-            }();
-            // atomic write
-            std::atomic_ref{ function.slot }.store(resolved, std::memory_order_relaxed);
-        }
-    }
-
-    bool IsGetRaceExcluded(const RE::BSScript::IFunction* function, const RE::TESRace* current) noexcept
-    {
-        if (!function) {
+        if (!frame->owningObjectType || !frame->owningFunction) {
             return false;
         }
-        for (const auto& rule : getRaceExclusions) {
-            // atomic read
-            if (!std::ranges::any_of(rule.functions,
-                    [function](auto& slot) {
-                        return std::atomic_ref{ slot }.load(std::memory_order_relaxed) == function;
-                    })) {
-                continue;
-            }
-            if (rule.unlessProxyMatches.empty()) {
-                return true;
-            }
-
-            const auto group = std::ranges::find_if(raceGroups, [&](const auto& group) {
-                return std::ranges::contains(group, current);
-            });
-            return group == raceGroups.end() ||
-                   std::ranges::none_of(*group, [&](const auto* race) {
-                       const auto* proxy = GetRaceProxy(race);
-                       return std::ranges::contains(rule.unlessProxyMatches, proxy ? proxy : race);
-                   });
+        const auto script = getRaceExclusions.find(frame->owningObjectType->name);
+        if (script == getRaceExclusions.end()) {
+            return false;
         }
-        return false;
+
+        using ScriptFunction = RE::BSScript::Internal::ScriptFunction;
+        static const auto scriptVtable = ScriptFunction::VTABLE[0].address();
+        const auto*       binding = frame->owningFunction.get();
+        std::uintptr_t    vtable;
+        std::memcpy(&vtable, reinterpret_cast<const std::byte*>(binding), sizeof(vtable));
+        if (vtable != scriptVtable) {
+            return false;
+        }
+        const auto* function = static_cast<const ScriptFunction*>(binding);
+        const auto  it = script->second.find(FunctionKeyView{ function->name, function->stateName });
+        if (it == script->second.end()) {
+            return false;
+        }
+        if (it->second.empty()) {
+            return true;
+        }
+        const auto offset = races[raceIndices.find(current)->second].offset;
+        return !std::ranges::binary_search(it->second, offset);
     }
 
     auto GetRaceProxy(const RE::TESRace* race) noexcept
         -> const RE::TESRace*
     {
-        const auto it = raceProxies.find(race);
-        return it != raceProxies.end() ? it->second : nullptr;
+        if (const auto it = raceIndices.find(race);
+            it != raceIndices.end()) {
+            return races[it->second].proxy;
+        }
+        return nullptr;
     }
 
     auto ResolveTargetRace(const RE::TESRace* origin, const RE::TESRace* target) noexcept
@@ -182,21 +118,17 @@ namespace rcs::manager
         if (!origin || !target || target == origin) {
             return target;
         }
-        // actually proxied race
-        if (target == GetRaceProxy(origin)) {
-            return origin;
-        }
-        for (const auto& group : raceGroups) {
-            if (!std::ranges::contains(group, origin)) {
-                continue;
-            }
-            for (const auto* member : group) {
-                if (member != origin && target == GetRaceProxy(member)) {
-                    return member;
-                }
-            }
-            // Each race belongs to at most one group.
+        const auto it = raceIndices.find(origin);
+        if (it == raceIndices.end()) {
+            // not recorded
             return target;
+        }
+        const auto& originRecord = races[it->second];
+        for (std::size_t i = originRecord.offset; i < races.size() && races[i].offset == originRecord.offset; i++) {
+            // proxy in same group shouldn't replicate
+            if (races[i].proxy == target) {
+                return races[i].race;
+            }
         }
         return target;
     }
@@ -228,12 +160,11 @@ namespace rcs::manager
     void LogSummary()
     {
         logs::info("{:*^30}"sv, "SUMMARY"sv);
-        logs::info("Race groups recorded: {}"sv, raceGroups.size());
-        logs::info("Race proxies created: {}"sv, raceProxies.size());
-        logs::info("Race extra condition proxies created: {}"sv, conditionProxies.size());
-        logs::info("ArmorRace proxies created: {}"sv, armorRaceProxies.size());
+        logs::info("Race proxies recorded: {}"sv, std::ranges::count_if(races, [](const auto& race) { return race.proxy != nullptr; }));
+        logs::info("Race extra condition proxies recorded: {}"sv, conditionProxies.size());
+        logs::info("ArmorRace overrides recorded: {}"sv, armorOverrides.size());
         logs::info("Alternate forms recorded: {}"sv, alternateForms.size());
-        logs::info("GetRace related scripts recorded: {}"sv, scriptBindings.size());
+        logs::info("GetRace related scripts recorded: {}"sv, getRaceExclusions.size());
     }
 
     namespace headpart

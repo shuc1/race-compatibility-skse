@@ -23,9 +23,8 @@ namespace
             if (proxy && !manager::getRaceExclusions.empty() && a_vm) {
                 RE::BSScript::Stack* stack{};
                 if (a_vm->GetStackByID(a_stackID, &stack) && stack && stack->top) {
-                    const auto* frame = stack->top->previousFrame;
-                    if (frame && manager::IsGetRaceExcluded(frame->owningFunction.get(), race)) {
-                        // excluded
+                    if (const auto* frame = stack->top->previousFrame;
+                        frame && manager::IsGetRaceExcluded(frame, race)) {
                         proxy = nullptr;
                     }
                 }
@@ -293,29 +292,6 @@ namespace
             }
         };
     }
-
-    namespace BSScript::ObjectTypeInfo
-    {
-        struct FinishLinking
-        {
-            static constexpr auto           id = RELOCATION_ID(98719, 105382);
-            static constexpr std::ptrdiff_t offset = OFFSET(0x4CB, 0x57E);
-
-            static bool CallThunk(RE::BSScript::ObjectTypeInfo* type, void* ctx, RE::SkyrimScript::Logger* logger)
-            {
-                const auto result = hook::FuncStorage<FinishLinking>::func(type, ctx, logger);
-
-                if (type && type->linkedValid == RE::BSScript::ObjectTypeInfo::LinkValidState::kLinkedValid) {
-                    const auto it = std::ranges::find(manager::scriptBindings, type->name, &manager::ScriptBinding::name);
-                    if (it != manager::scriptBindings.end()) {
-                        manager::RefreshExclusionFunctions(type, *it);
-                    }
-                }
-
-                return result;
-            }
-        };
-    }
 }
 
 namespace rcs::hook
@@ -327,22 +303,20 @@ namespace rcs::hook
         logs::info("Using Detours"sv);
 #endif
 
-        if (!manager::raceProxies.empty() || !manager::conditionProxies.empty()) {
-#define SHARED_RACE_HOOKS Actor::GetRace, ActorBase::GetRace, SetRace, GetIsRace, SameRace
+        const bool hasProxy = std::ranges::any_of(manager::races,
+            [](const auto& race) { return race.proxy != nullptr; });
+        if (!manager::conditionProxies.empty() || hasProxy) {
 #ifdef SKYRIM_SUPPORT_AE
-            InstallHooks<SHARED_RACE_HOOKS, GetPCIsRace, SameRaceAsPC>();
+            InstallHooks<GetIsRace, SameRace, GetPCIsRace, SameRaceAsPC>();
 #else
-            InstallHooks<SHARED_RACE_HOOKS>();
+            InstallHooks<GetIsRace, SameRace>();
 #endif
-#undef SHARED_RACE_HOOKS
+        }
+        if (hasProxy) {
+            InstallHooks<Actor::GetRace, ActorBase::GetRace, SetRace>();
         }
 
-        if (!manager::scriptBindings.empty()) {
-            InstallHooks<BSScript::ObjectTypeInfo::FinishLinking>();
-            manager::BindLoadedExclusionFunctions();
-        }
-
-        if (!manager::armorRaceProxies.empty()) {
+        if (!manager::armorOverrides.empty()) {
             InstallHooks<TESObjectARMA::IsValidRace>();
         }
     }

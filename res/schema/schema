@@ -79,7 +79,7 @@
                 },
                 "proxy": {
                     "$ref": "#/$defs/form",
-                    "description": "Choose which race yours counts as in dialogue, quests, magic effects, and scripts."
+                    "description": "Choose which race yours counts as in dialogue, quests, magic effects, and scripts. Resolved non-null proxies must be unique across the base race and its variants. Variants with duplicate proxies are skipped."
                 },
                 "conditionProxies": {
                     "type": "array",

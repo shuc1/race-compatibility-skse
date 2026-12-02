@@ -7,7 +7,6 @@ set_configvar("PROJECT_TITLE", projecttitle)
 set_configvar("FOMOD_PLUGIN_DIR", plugindir)
 add_configfiles("(fomod/**.in)", {prefixdir = prefixdir})
 -- papyrus
-set_configvar("PAPYRUS_NAME", papyrusname)
 
 rule("papyrus", function()
     set_extensions(".psc")

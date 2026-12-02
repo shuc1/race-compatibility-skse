@@ -1,3 +1,6 @@
+#ifdef SKYRIMVR
+#    include <unordered_set>
+#endif
 #include "Config.h"
 
 namespace rcs::config
@@ -30,6 +33,20 @@ namespace rcs::config
             { "WerewolfBeastRace"sv,
                 "DLC1VampireBeastRace"sv,
                 "DLC2WerebearBeastRace"sv });
+        ProcessGetRaceExclusions({
+            {
+                .functions = {
+                    { "CompanionsHousekeepingScript"sv, "PlayerJoin"sv, {} },
+                    { "PlayerVampireQuestScript"sv, "VampireChange"sv, {} },
+                    { "PlayerVampireQuestScript"sv, "VampireCure"sv, {} },
+                },
+                .unlessProxyMatches = {
+#define X(RACE) #RACE "RaceVampire"sv,
+                    VANILLA_RACES
+#undef X
+                },
+            },
+        });
         return true;
     }
 
@@ -96,24 +113,36 @@ namespace rcs::config
     void ConfigProcessor::ProcessGetRaceExclusions(const std::vector<GetRaceExclusion>& exclusions)
     {
         for (const auto& raw : exclusions | std::views::reverse) {
-            manager::GetRaceExclusion rule{};
+            std::unordered_set<const RE::TESRace*> unlessProxyMatches{};
             if (!raw.unlessProxyMatches.empty()) {
-                rule.unlessProxyMatches.reserve(raw.unlessProxyMatches.size());
+                unlessProxyMatches.reserve(raw.unlessProxyMatches.size());
                 for (const auto& form : raw.unlessProxyMatches) {
                     const auto* race = LookupRace(form);
                     if (!race) {
                         logs::warn("\t[GetRace Exclusion] Proxy race {} not found"sv, form);
                         continue;
                     }
-                    rule.unlessProxyMatches.emplace_back(race);
+                    unlessProxyMatches.emplace(race);
                 }
                 // in case all races not resolved
-                if (rule.unlessProxyMatches.empty()) {
+                if (unlessProxyMatches.empty()) {
                     continue;
                 }
             }
-            // keep slot addresses stable while appending function bindings
-            rule.functions.reserve(raw.functions.size());
+            std::vector<std::size_t> unlessGroups{};
+            if (!unlessProxyMatches.empty()) {
+                std::size_t matchedGroupOffset = manager::races.size();
+                for (std::size_t i = 0; i < manager::races.size(); i++) {
+                    const auto& record = manager::races[i];
+                    if (matchedGroupOffset == record.offset) {
+                        continue;
+                    }
+                    if (unlessProxyMatches.contains(record.proxy ? record.proxy : record.race)) {
+                        unlessGroups.emplace_back(record.offset);
+                        matchedGroupOffset = record.offset;
+                    }
+                }
+            }
             for (const auto& exclusion : raw.functions) {
                 if (exclusion.state.empty()) {
                     logs::info("\t[GetRace Exclusion]: {}::{}"sv,
@@ -124,27 +153,16 @@ namespace rcs::config
                 }
 
                 const RE::BSFixedString scriptName{ std::string{ exclusion.script } };
-                auto                    it = std::ranges::find(manager::scriptBindings, scriptName, &manager::ScriptBinding::name);
-                auto&                   script = it == manager::scriptBindings.end() ?
-                                                     manager::scriptBindings.emplace_back(scriptName) :
-                                                     *it;
-
-                RE::BSFixedString state{ std::string{ exclusion.state } };
-                RE::BSFixedString name{ std::string{ exclusion.function } };
-                if (std::ranges::any_of(script.functions, [&](const auto& existing) {
-                        return existing.state == state && existing.name == name;
-                    })) {
+                auto&                   functions = manager::getRaceExclusions.try_emplace(scriptName).first->second;
+                manager::FunctionKey    key{
+                    RE::BSFixedString{ std::string{ exclusion.function } },  // name
+                    RE::BSFixedString{ std::string{ exclusion.state } }      // state
+                };
+                if (!functions.try_emplace(std::move(key), unlessGroups).second) {
                     logs::warn("\t\t[SKIP] Function already excluded by another config"sv);
                     continue;
                 }
-
-                auto& slot = rule.functions.emplace_back(nullptr);
-                script.functions.emplace_back(std::move(state), std::move(name), slot);
             }
-            if (rule.functions.empty()) {
-                continue;
-            }
-            manager::getRaceExclusions.emplace_back(std::move(rule));
         }
     }
 
@@ -185,9 +203,6 @@ namespace rcs::config
                 .variants = {}
             };
 
-            std::vector<const RE::TESRace*> races;
-            races.reserve(1 + variantStrings.size());
-            races.emplace_back(race);
             entry.variants.reserve(variantStrings.size());
             for (const auto& raw : variantStrings) {
                 logs::info("\t\t[Variant] {}"sv, raw.form);
@@ -196,20 +211,27 @@ namespace rcs::config
                     logs::warn("\t\t\t[SKIP] Variant race not found"sv);
                     continue;
                 }
-                if (const auto [it, inserted] = visitedRaces.try_emplace(variantRace, loc); !inserted) {
+                if (const auto it = visitedRaces.find(variantRace); it != visitedRaces.end()) {
                     logs::warn("\t\t\t[SKIP] Variant race already used in {}"sv, it->second);
                     continue;
                 }
-                races.emplace_back(variantRace);
-                entry.variants.emplace_back(ParseRaceProxy(raw, variantRace));
+                auto variant = ParseRaceProxy(raw, variantRace);
+                if (variant.proxy &&
+                    (variant.proxy == entry.race.proxy ||
+                        std::ranges::contains(entry.variants, variant.proxy, &RaceProxy::proxy))) {
+                    logs::warn("\t\t\t[SKIP] Duplicate proxy in same race group"sv);
+                    continue;
+                }
+                visitedRaces.emplace(variantRace, loc);
+                entry.variants.emplace_back(std::move(variant));
             }
 
             // apply
-            ApplyRaceProxy(std::move(entry.race));
+            const auto offset = manager::races.size();
+            ApplyRaceProxy(std::move(entry.race), offset);
             for (auto& variant : entry.variants) {
-                ApplyRaceProxy(std::move(variant));
+                ApplyRaceProxy(std::move(variant), offset);
             }
-            manager::EmplaceRaceGroup(std::move(races));
         }
     }
 
@@ -275,14 +297,16 @@ namespace rcs::config
         return form.empty() ? nullptr : form::LookupCachedForm(form, formCache);
     }
 
-    void ConfigProcessor::ApplyRaceProxy(RaceProxy&& proxy) const
+    void ConfigProcessor::ApplyRaceProxy(RaceProxy&& proxy, std::size_t offset) const
     {
-        manager::EmplaceRaceProxy(proxy.form, proxy.proxy);
+        manager::EmplaceRaceProxy(proxy.form, proxy.proxy, offset);
         manager::EmplaceConditionProxies(proxy.form, std::move(proxy.conditionProxies));
+
         if (auto* armorRace = proxy.armor.race) {
             proxy.form->armorParentRace = armorRace;
         }
-        manager::EmplaceArmorRaceProxies(proxy.form, std::move(proxy.armor.overrides));
+        manager::EmplaceArmorOverrides(proxy.form, std::move(proxy.armor.overrides));
+
         for (const auto& type : proxy.headPart) {
             adder.AddRace(proxy.form, type);
         }

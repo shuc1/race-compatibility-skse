@@ -11,7 +11,6 @@ set_encodings("utf-8")
 local currentdir = os.scriptdir()
 -- generate Version.h
 set_configvar("PROJECT_NAME", projectname)
-set_configvar("PAPYRUS_NAME", papyrusname)
 set_configvar("CONFIG_KEY", projectabbr)
 set_configvar("CONFIG_DIR", path.join("data", plugindir, string.lower(projectabbr)))
 add_configfiles("(include/Version.h.in)", {prefixdir = path.basename(currentdir)})

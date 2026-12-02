@@ -55,52 +55,71 @@
 
 namespace rcs::manager
 {
+    // vampire lord/werewolf transform
+    inline std::unordered_map<RE::FormID, const RE::TESRace*> originRaces{};
+    inline std::vector<const RE::TESRace*>                    alternateForms{};
+
+    // armor addon
     struct ArmorOverride
     {
         const RE::TESRace*                      proxy;
         RE::BGSBipedObjectForm::BipedObjectSlot slotMask;
     };
+    inline std::unordered_map<const RE::TESRace*, std::vector<ArmorOverride>> armorOverrides{};
 
-    struct FunctionBinding
-    {
-        RE::BSFixedString               state;
-        RE::BSFixedString               name;
-        const RE::BSScript::IFunction*& slot;
-    };
-
-    struct ScriptBinding
-    {
-        RE::BSFixedString            name;
-        std::vector<FunctionBinding> functions;
-    };
-
-    struct GetRaceExclusion
-    {
-        std::vector<const RE::BSScript::IFunction*> functions;
-        std::vector<const RE::TESRace*>             unlessProxyMatches;
-    };
-
-    inline std::unordered_map<const RE::TESRace*, const RE::TESRace*>              raceProxies{};
+    // conditions
     inline std::unordered_map<const RE::TESRace*, std::vector<const RE::TESRace*>> conditionProxies{};
-    inline std::unordered_map<const RE::TESRace*, std::vector<ArmorOverride>>      armorRaceProxies{};
-    inline std::unordered_map<RE::FormID, const RE::TESRace*>                      originRaces{};
-    inline std::vector<ScriptBinding>                                              scriptBindings{};
-    inline std::vector<GetRaceExclusion>                                           getRaceExclusions{};
+
+    // papyrus and conditions
+    struct RaceRecord
+    {
+        const RE::TESRace* race;
+        const RE::TESRace* proxy;
+        const std::size_t  offset;  // group number & group start
+    };
+    inline std::unordered_map<const RE::TESRace*, std::size_t> raceIndices{};  // race -> record index
+    inline std::vector<RaceRecord>                             races{};
+
+    // papyrus - get race proxy exclusion
+    using FunctionKey = std::pair<RE::BSFixedString, RE::BSFixedString>;  // [name, state]
+    using FunctionKeyView = std::pair<const RE::BSFixedString&, const RE::BSFixedString&>;
+    struct FunctionKeyHash
+    {
+        using is_transparent = void;
+
+        [[nodiscard]] static constexpr auto Mix(std::uint32_t x) noexcept -> std::uint32_t
+        {
+            x ^= x >> 16;
+            x *= 0x21f0aaadu;
+            x ^= x >> 15;
+            x *= 0x735a2d97u;
+            x ^= x >> 15;
+            return x;
+        }
+
+        [[nodiscard]] auto operator()(FunctionKeyView key) const noexcept -> std::uint32_t
+        {
+            const auto& [name, state] = key;
+            const auto nameHash = RE::BSCRC32<RE::BSFixedString>{}(name);
+            const auto stateHash = state.empty() ? 0u : RE::BSCRC32<RE::BSFixedString>{}(state);
+            return Mix(Mix(0x9e3779b9u + nameHash) + 0x9e3779b9u + stateHash);
+        }
+    };
+    // Each function stores sorted, unique group offsets allowed to use proxies.
+    using FunctionExclusions = std::unordered_map<FunctionKey, std::vector<std::size_t>, FunctionKeyHash, std::equal_to<>>;
+    inline std::unordered_map<RE::BSFixedString, FunctionExclusions, RE::BSCRC32<RE::BSFixedString>> getRaceExclusions{};
 
     // emplace
-    void EmplaceRaceGroup(std::vector<const RE::TESRace*>&& races);
-    void EmplaceRaceProxy(const RE::TESRace* race, const RE::TESRace* proxy) noexcept;
+    void EmplaceRaceProxy(const RE::TESRace* race, const RE::TESRace* proxy, std::size_t offset) noexcept;
     void EmplaceConditionProxies(const RE::TESRace* race, std::vector<const RE::TESRace*>&& proxies) noexcept;
-    void EmplaceArmorRaceProxies(const RE::TESRace* race, std::vector<ArmorOverride>&& proxies) noexcept;
+    void EmplaceArmorOverrides(const RE::TESRace* race, std::vector<ArmorOverride>&& proxies) noexcept;
     void AddAlternateForm(const RE::TESRace* race);
     // judge
     [[nodiscard]] auto GetIsRaceByProxy(const RE::TESRace* source_race, const RE::TESRace* target_race) noexcept -> bool;
     [[nodiscard]] auto ResolveArmorParentRace(const RE::TESObjectARMA* armor_addon, const RE::TESRace* race) noexcept -> const RE::TESRace*;
     [[nodiscard]] auto IsAlternateForm(const RE::TESRace* race) noexcept -> bool;
     // get/set race
-    void               BindLoadedExclusionFunctions();
-    void               RefreshExclusionFunctions(const RE::BSScript::ObjectTypeInfo* type, const ScriptBinding& script);
-    [[nodiscard]] auto IsGetRaceExcluded(const RE::BSScript::IFunction* function, const RE::TESRace* current) noexcept -> bool;
+    [[nodiscard]] auto IsGetRaceExcluded(const RE::BSScript::StackFrame* frame, const RE::TESRace* current) noexcept -> bool;
     [[nodiscard]] auto GetRaceProxy(const RE::TESRace* race) noexcept -> const RE::TESRace*;
     [[nodiscard]] auto ResolveTargetRace(const RE::TESRace* origin, const RE::TESRace* target) noexcept -> const RE::TESRace*;
     [[nodiscard]] auto GetOriginRace(const RE::FormID actor_id) noexcept -> const RE::TESRace*;
