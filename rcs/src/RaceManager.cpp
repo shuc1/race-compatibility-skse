@@ -15,10 +15,10 @@ namespace rcs::manager
         }
     }
 
-    void EmplaceArmorOverrides(const RE::TESRace* race, std::vector<ArmorOverride>&& proxies) noexcept
+    void EmplaceArmorOverrides(const RE::TESRace* race, std::vector<ArmorOverride>&& overrides) noexcept
     {
-        if (race && !proxies.empty()) {
-            armorOverrides.try_emplace(race, std::move(proxies));
+        if (race && !overrides.empty()) {
+            armorOverrides.try_emplace(race, std::move(overrides));
         }
     }
 

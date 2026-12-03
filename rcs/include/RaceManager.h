@@ -111,7 +111,7 @@ namespace rcs::manager
     // emplace
     void EmplaceRaceProxy(const RE::TESRace* race, const RE::TESRace* proxy, std::size_t offset) noexcept;
     void EmplaceConditionProxies(const RE::TESRace* race, std::vector<const RE::TESRace*>&& proxies) noexcept;
-    void EmplaceArmorOverrides(const RE::TESRace* race, std::vector<ArmorOverride>&& proxies) noexcept;
+    void EmplaceArmorOverrides(const RE::TESRace* race, std::vector<ArmorOverride>&& overrides) noexcept;
     void AddAlternateForm(const RE::TESRace* race);
     // judge
     [[nodiscard]] auto GetIsRaceByProxy(const RE::TESRace* source_race, const RE::TESRace* target_race) noexcept -> bool;
