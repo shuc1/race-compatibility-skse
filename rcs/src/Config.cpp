@@ -1,6 +1,3 @@
-#ifdef SKYRIMVR
-#    include <unordered_set>
-#endif
 #include "Config.h"
 
 namespace rcs::config

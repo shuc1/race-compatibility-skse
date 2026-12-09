@@ -20,10 +20,10 @@ cd race-compatibility-skse
 For the project `release` build, run the following command:
 ```bash
 xmake f -m release
-xmake # build .dll plugins(default targets)
+xmake
 ```
 
-For `releasedebug` build, run:
+For `releasedbg` build, run:
 ```bash
 xmake f -m releasedbg
 xmake
@@ -55,7 +55,7 @@ Please refer to the [Wiki](../../wiki/Home) for more details.
 
 ## Credits
 - [Ryan McKenzie](https://github.com/Ryan-rsm-McKenzie) and [powerof3](https://github.com/powerof3) for their work on `CommonLibSSE`.
-- [alandtse](https://github.com/alandtse) for `CommonLibVR`.
+- [alandtse](https://github.com/alandtse) for `CommonLibSSE NG`.
 - [qudix](https://github.com/qudix) for [commonlibsse-template](https://github.com/qudix/commonlibsse-template)
 - [fenix31415](https://github.com/fenix31415) for `SKSE` modding [tutorial](https://www.youtube.com/watch?v=PunbccQr9xk)
 - [meh321](https://github.com/meh321) and the entire community on `xSE RE` server

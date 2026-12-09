@@ -39,7 +39,7 @@ option("commonlib_random", function ()
 end)
 
 -- require packages
-add_requires("rsm-binary-io")
+add_requires("directxmath 2024.02", "directxtk 24.2.0", "rapidcsv v8.92")
 add_requires("spdlog", { configs = { header_only = false, wchar = true, std_format = true } })
 if has_config("commonlib_ini") then add_requires("simpleini") end
 if has_config("commonlib_json") then add_requires("glaze") end
@@ -66,7 +66,33 @@ rule("commonlib", function()
         target:set("default", false)
 
         -- add packages
-        target:add("packages", "rsm-binary-io", "spdlog", { public = true })
+        target:add("packages", "directxmath", "directxtk", "rapidcsv", "spdlog", { public = true })
+
+        -- add configs
+        if has_config("commonlib_ini") then
+            target:add("packages", "simpleini", { public = true })
+            target:add("defines", "COMMONLIB_OPTION_INI=1", { public = true })
+        end
+
+        if has_config("commonlib_json") then
+            target:add("packages", "glaze", { public = true })
+            target:add("defines", "COMMONLIB_OPTION_JSON=1", { public = true })
+        end
+
+        if has_config("commonlib_toml") then
+            target:add("packages", "toml11", { public = true })
+            target:add("defines", "COMMONLIB_OPTION_TOML=1", { public = true })
+        end
+
+        if has_config("commonlib_xbyak") then
+            target:add("packages", "xbyak", { public = true })
+            target:add("defines", "SKSE_SUPPORT_XBYAK=1", { public = true })
+        end
+
+        if has_config("commonlib_random") then
+            target:add("packages", "xoshiro-cpp", { public = true })
+            target:add("defines", "COMMONLIB_OPTION_RANDOM=1", { public = true })
+        end
         
         -- add options
         target:add("options", "commonlib_ini", "commonlib_json", "commonlib_toml", "commonlib_xbyak", "commonlib_random", { public = true })
@@ -77,35 +103,21 @@ rule("commonlib", function()
         -- add files and headers
         local libdir = target:values("lib_dir")
         local shareddir = path.join(currentdir, "commonlib-shared")
-        local build_ver = target:values("build_ver")
-        if build_ver == "se" then
-            target:add("undefines", "SKYRIM_SUPPORT_AE", { public = true })
-            target:add("files", shareddir .. "/src/**.cpp")
-            target:add("includedirs", shareddir .. "/include", { public = true })
-            target:add("headerfiles",
-                shareddir .. "/include/(REL/**.h)",
-                shareddir .. "/include/(REX/**.h)",
-                { public = true })
-        elseif build_ver == "ae" then
-            target:add("defines", "SKYRIM_SUPPORT_AE", { public = true })
-            target:add("files", shareddir .. "/src/**.cpp")
-            target:add("includedirs", shareddir .. "/include", { public = true })
-            target:add("headerfiles",
-                shareddir .. "/include/(REL/**.h)",
-                shareddir .. "/include/(REX/**.h)",
-                { public = true })
-        elseif build_ver == "vr" then
-            target:add("undefines", "SKYRIM_SUPPORT_AE", { public = true })
-            target:add("defines", "SKYRIMVR", { public = true })
-            target:add("includedirs", libdir .. "/extern/openvr/headers", { public = true })
-        end
         target:add("files", libdir .. "/src/**.cpp")
-        target:add("includedirs", libdir .. "/include", { public = true })
+        target:add("files", shareddir .. "/src/REX/**.cpp", shareddir .. "/src/REL/Utility.cpp")
+        -- NG's multi-runtime REL headers must precede commonlib-shared's REL headers.
+        target:add("includedirs", libdir .. "/include", shareddir .. "/include", libdir .. "/extern/openvr/headers", { public = true })
         target:add("headerfiles",
             libdir .. "/include/(RE/**.h)",
+            libdir .. "/include/(REL/**.h)",
             libdir .. "/include/(SKSE/**.h)",
+            shareddir .. "/include/(REX/**.h)",
             { public = true }
         )
+        target:add("defines", "ENABLE_SKYRIM_SE=1", "ENABLE_SKYRIM_AE=1", "ENABLE_SKYRIM_VR=1", "HAS_SKYRIM_MULTI_TARGETING=1", { public = true })
+
+        local version = os.iorunv("git", { "-C", libdir, "describe", "--tags", "--always", "--dirty" }):trim()
+        target:add("defines", "COMMONLIB_VERSION=\"" .. version .. "\"")
 
         -- set precompiled header
         target:set("pcxxheader", libdir .. "/include/SKSE/Impl/PCH.h")
@@ -167,58 +179,11 @@ rule("commonlib", function()
             { public = true }
         )
     end)
-
-    on_config(function(target)
-        -- add configs
-        if has_config("commonlib_ini") then
-            add_packages("simpleini", { public = true })
-            add_defines("COMMONLIB_OPTION_INI=1", { public = true })
-        end
-
-        if has_config("commonlib_json") then
-            add_packages("glaze", { public = true })
-            add_defines("COMMONLIB_OPTION_JSON=1", { public = true })
-        end
-
-        if has_config("commonlib_toml") then
-            add_packages("toml11", { public = true })
-            add_defines("COMMONLIB_OPTION_TOML=1", { public = true })
-        end
-
-        if has_config("commonlib_xbyak") then
-            add_packages("xbyak", { public = true })
-            add_defines("COMMONLIB_OPTION_XBYAK=1", { public = true })
-        end
-
-        if has_config("commonlib_random") then
-            add_packages("xoshiro-cpp", { public = true })
-            add_defines("COMMONLIB_OPTION_RANDOM=1", { public = true })
-        end
-    end)
 end)
 
 
 -- define targets
-target("commonlibsse.se", function()
-    set_values("build_ver", "se")
-    set_values("lib_dir", path.join(currentdir, "commonlibsse"))
-    add_rules("commonlib")
-end)
-
-target("commonlibsse.ae", function()
-    set_values("build_ver", "ae")
-    set_values("lib_dir", path.join(currentdir, "commonlibsse"))
-    add_rules("commonlib")
-end)
-
-target("commonlibsse.ae1170", function()
-    set_values("build_ver", "ae")
-    set_values("lib_dir", path.join(currentdir, "commonlibsse-1170"))
-    add_rules("commonlib")
-end)
-
-target("commonlibvr", function()
-    set_values("build_ver", "vr")
-    set_values("lib_dir", path.join(currentdir, "commonlibvr"))
+target("commonlibsse-ng", function()
+    set_values("lib_dir", path.join(currentdir, "commonlibsse-ng"))
     add_rules("commonlib")
 end)

@@ -1,177 +1,30 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
     xsi:noNamespaceSchemaLocation="http://qconsulting.ca/fo3/ModConfig5.0.xsd">
     <moduleName>${PROJECT_TITLE}</moduleName>
-    <!-- <requiredInstallFiles>
-        <folder source="scripts/" destination="scripts/" />
-    </requiredInstallFiles> -->
     <installSteps order="Explicit">
         <installStep name="Main">
             <optionalFileGroups order="Explicit">
                 <group name="DLL" type="SelectExactlyOne">
                     <plugins order="Explicit">
-                        <plugin name="SSE v1.7.99+ (&quot;Anniversary Edition&quot;)">
-                            <description>Select this if you are using Skyrim Anniversary Edition v1.7.99 or higher.</description>
+                        <plugin name="default">
+                            <description>Recommended for normal use. Supports Skyrim SE, AE and VR.</description>
                             <image path="fomod/images/cover.png" />
                             <files>
-                                <folder source="ae/"
-                                    destination="${FOMOD_PLUGIN_DIR}" priority="0" />
+                                <folder source="default/" destination="${FOMOD_PLUGIN_DIR}" />
                             </files>
                             <typeDescriptor>
-                                <dependencyType>
-                                    <defaultType name="Optional" />
-                                    <patterns>
-                                        <pattern>
-                                            <dependencies>
-                                                <gameDependency version="1.7" />
-                                            </dependencies>
-                                            <type name="Recommended" />
-                                        </pattern>
-                                        <pattern>
-                                            <dependencies>
-                                                <gameDependency version="1.6" />
-                                            </dependencies>
-                                            <type name="Optional" />
-                                        </pattern>
-                                        <pattern>
-                                            <dependencies>
-                                                <gameDependency version="1.5" />
-                                            </dependencies>
-                                            <type name="Optional" />
-                                        </pattern>
-                                        <pattern>
-                                            <dependencies>
-                                                <gameDependency version="1.4" />
-                                            </dependencies>
-                                            <type name="Optional" />
-                                        </pattern>
-                                    </patterns>
-                                </dependencyType>
+                                <type name="Recommended" />
                             </typeDescriptor>
                         </plugin>
-
-                        <plugin
-                            name="SSE v1.6.1170/1.6.1179(GOG) (&quot;Anniversary Edition&quot;)">
-                            <description>
-Select this if you are using Skyrim Anniversary Edition v1.6.1170(Steam) or v1.6.1179(GOG).
-
-Compatibility with v1.6.640-v1.6.1130 is untested.
-</description>
+                        <plugin name="detours">
+                            <description>Uses Detours for hooking to achieve max compatibility with other plugins that modify the same functions. Supports Skyrim SE, AE and VR.</description>
                             <image path="fomod/images/cover.png" />
                             <files>
-                                <folder source="ae1170/"
-                                    destination="${FOMOD_PLUGIN_DIR}" priority="0" />
+                                <folder source="detours/" destination="${FOMOD_PLUGIN_DIR}" />
                             </files>
                             <typeDescriptor>
-                                <dependencyType>
-                                    <defaultType name="Optional" />
-                                    <patterns>
-                                        <pattern>
-                                            <dependencies>
-                                                <gameDependency version="1.7" />
-                                            </dependencies>
-                                            <type name="Optional" />
-                                        </pattern>
-                                        <pattern>
-                                            <dependencies>
-                                                <gameDependency version="1.6" />
-                                            </dependencies>
-                                            <type name="Recommended" />
-                                        </pattern>
-                                        <pattern>
-                                            <dependencies>
-                                                <gameDependency version="1.5" />
-                                            </dependencies>
-                                            <type name="Optional" />
-                                        </pattern>
-                                        <pattern>
-                                            <dependencies>
-                                                <gameDependency version="1.4" />
-                                            </dependencies>
-                                            <type name="Optional" />
-                                        </pattern>
-                                    </patterns>
-                                </dependencyType>
-                            </typeDescriptor>
-                        </plugin>
-
-                        <plugin name="SSE v1.5.97 (&quot;Special Edition&quot;)">
-                            <description>Select this if you are using Skyrim Special Edition v1.5.97.</description>
-                            <image path="fomod/images/cover.png" />
-                            <files>
-                                <folder source="se/"
-                                    destination="${FOMOD_PLUGIN_DIR}" priority="0" />
-                            </files>
-                            <typeDescriptor>
-                                <dependencyType>
-                                    <defaultType name="Optional" />
-                                    <patterns>
-                                        <pattern>
-                                            <dependencies>
-                                                <gameDependency version="1.7" />
-                                            </dependencies>
-                                            <type name="Optional" />
-                                        </pattern>
-                                        <pattern>
-                                            <dependencies>
-                                                <gameDependency version="1.6" />
-                                            </dependencies>
-                                            <type name="Optional" />
-                                        </pattern>
-                                        <pattern>
-                                            <dependencies>
-                                                <gameDependency version="1.5" />
-                                            </dependencies>
-                                            <type name="Recommended" />
-                                        </pattern>
-                                        <pattern>
-                                            <dependencies>
-                                                <gameDependency version="1.4" />
-                                            </dependencies>
-                                            <type name="Optional" />
-                                        </pattern>
-                                    </patterns>
-                                </dependencyType>
-                            </typeDescriptor>
-                        </plugin>
-
-                        <plugin name="VR v1.4.15.1">
-                            <description>Select this if you are using Skyrim VR 1.4.15.1.</description>
-                            <image path="fomod/images/cover.png" />
-                            <files>
-                                <folder source="vr/"
-                                    destination="${FOMOD_PLUGIN_DIR}" priority="0" />
-                            </files>
-                            <typeDescriptor>
-                                <dependencyType>
-                                    <defaultType name="Optional" />
-                                    <patterns>
-                                        <pattern>
-                                            <dependencies>
-                                                <gameDependency version="1.7" />
-                                            </dependencies>
-                                            <type name="Optional" />
-                                        </pattern>
-                                        <pattern>
-                                            <dependencies>
-                                                <gameDependency version="1.6" />
-                                            </dependencies>
-                                            <type name="Optional" />
-                                        </pattern>
-                                        <pattern>
-                                            <dependencies>
-                                                <gameDependency version="1.5" />
-                                            </dependencies>
-                                            <type name="Optional" />
-                                        </pattern>
-                                        <pattern>
-                                            <dependencies>
-                                                <gameDependency version="1.4" />
-                                            </dependencies>
-                                            <type name="Recommended" />
-                                        </pattern>
-                                    </patterns>
-                                </dependencyType>
+                                <type name="Optional" />
                             </typeDescriptor>
                         </plugin>
                     </plugins>

@@ -2,6 +2,16 @@
 
 namespace rcs::manager
 {
+    namespace
+    {
+        std::uintptr_t scriptVtable{};
+    }
+
+    void Initialize() noexcept
+    {
+        scriptVtable = RE::BSScript::Internal::ScriptFunction::VTABLE[0].address();
+    }
+
     void EmplaceRaceProxy(const RE::TESRace* race, const RE::TESRace* proxy, std::size_t offset) noexcept
     {
         raceIndices.emplace(race, manager::races.size());
@@ -83,9 +93,8 @@ namespace rcs::manager
         }
 
         using ScriptFunction = RE::BSScript::Internal::ScriptFunction;
-        static const auto scriptVtable = ScriptFunction::VTABLE[0].address();
-        const auto*       binding = frame->owningFunction.get();
-        std::uintptr_t    vtable;
+        const auto*    binding = frame->owningFunction.get();
+        std::uintptr_t vtable;
         std::memcpy(&vtable, reinterpret_cast<const std::byte*>(binding), sizeof(vtable));
         if (vtable != scriptVtable) {
             return false;

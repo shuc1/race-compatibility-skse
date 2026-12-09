@@ -5,6 +5,13 @@ namespace
 {
     using namespace rcs;
 
+    std::ptrdiff_t actorRaceOffset{};
+
+    auto GetActualRace(const RE::Actor* actor) noexcept -> const RE::TESRace*
+    {
+        return REL::RelocateMember<const RE::TESRace*>(actor, actorRaceOffset);
+    }
+
     template <class Hook, class T>
     struct GetRaceHook
     {
@@ -17,12 +24,18 @@ namespace
                 return nullptr;
             }
 
-            const auto* race = a_object->race;
+            const auto* race = [a_object] {
+                if constexpr (std::same_as<T, RE::TESNPC>) {
+                    return a_object->race;
+                } else {
+                    return GetActualRace(a_object);
+                }
+            }();
             const auto* proxy = manager::GetRaceProxy(race);
 
             if (proxy && !manager::getRaceExclusions.empty() && a_vm) {
-                RE::BSScript::Stack* stack{};
-                if (a_vm->GetStackByID(a_stackID, &stack) && stack && stack->top) {
+                RE::BSTSmartPointer<RE::BSScript::Stack> stack{};
+                if (a_vm->GetStackByID(a_stackID, stack) && stack && stack->top) {
                     if (const auto* frame = stack->top->previousFrame;
                         frame && manager::IsGetRaceExcluded(frame, race)) {
                         proxy = nullptr;
@@ -69,7 +82,7 @@ namespace
             }
 
             const auto  actorID = actor->GetFormID();
-            const auto* current = actor->race;
+            const auto* current = GetActualRace(actor);
             const auto* origin = manager::GetOriginRace(actorID);
             const auto* target = manager::ResolveTargetRace(origin ? origin : current, race);
 
@@ -79,7 +92,7 @@ namespace
             actor->SwitchRace(const_cast<RE::TESRace*>(target), is_player);
 #endif
             // SwitchRace can return without changing the actor's race.
-            if (actor->race != target) {
+            if (GetActualRace(actor) != target) {
                 return;
             }
             manager::UpdateOriginRace(actorID, current, target, origin != nullptr);
@@ -146,9 +159,8 @@ namespace
         }
     };
 
-#ifdef SKYRIM_SUPPORT_AE
-#    ifndef DETOURS
-#        pragma pack(push, 1)
+#ifndef DETOURS
+#    pragma pack(push, 1)
     // custom assembly to get PlayerCharacter*
     struct Assembly
     {
@@ -165,50 +177,46 @@ namespace
     static_assert(offsetof(Assembly, modrm) == 0x2);
     static_assert(offsetof(Assembly, disp) == 0x3);
     static_assert(sizeof(Assembly) == 0x7);
-#        pragma pack(pop)
-#    endif
+#    pragma pack(pop)
+#endif
 
     // thunk for GetPCIsRace
     struct GetPCIsRace
     {
-        static constexpr auto id = REL::ID(21484);
-#    ifndef DETOURS
+        static constexpr auto id = RELOCATION_ID(0, 21484);
+#ifndef DETOURS
         static constexpr std::ptrdiff_t offset = sizeof(Assembly);  // after loading player character into register
 
         static void PreInstall()
         {
             const auto src = REL::Relocation{ id, 0 }.address();
-            const auto pc = REL::Relocation{ REL::ID(403521), 0 }.address();
+            const auto pc = REL::Relocation{ RELOCATION_ID(0, 403521), 0 }.address();
             const auto assembly = Assembly{ .disp = static_cast<std::int32_t>(pc - (src + sizeof(Assembly))) };
-#        ifdef SKYRIMVR
             REL::safe_write(src, &assembly, sizeof(assembly));
-#        else
-            REL::WriteSafe(src, &assembly, sizeof(assembly));
-#        endif
         }
-#    endif
+#endif
 
         static bool JmpThunk([[maybe_unused]] const RE::TESObjectREFR* unused1, const RE::TESForm* race_form, [[maybe_unused]] void* unused2, double& result)
         {
             result = 0.0;
 
-#    ifdef DETOURS
+#ifdef DETOURS
             const auto pc = RE::PlayerCharacter::GetSingleton();
-#    else
+#else
             // used custom assembly to get PlayerCharacter*
             const auto pc = static_cast<const RE::PlayerCharacter*>(unused2);
-#    endif
+#endif
             if (pc && race_form) {
                 if (const auto race = race_form->As<RE::TESRace>();
-                    race && manager::GetIsRaceByProxy(pc->race, race)) {
+                    race && manager::GetIsRaceByProxy(GetActualRace(pc), race)) {
                     result = 1.0;
                 }
             }
-#    ifdef DETOURS
+#ifdef DETOURS
             if (result == 0.0) {
                 return hook::FuncStorage<GetPCIsRace>::func(unused1, race_form, unused2, result);
             }
-#    endif
+#endif
             LOG_TO_CONSOLE(GetIsRace)
             return true;
         }
@@ -216,49 +224,45 @@ namespace
 
     struct SameRaceAsPC
     {
-        static constexpr auto id = REL::ID(21431);
-#    ifndef DETOURS
+        static constexpr auto id = RELOCATION_ID(0, 21431);
+#ifndef DETOURS
         static constexpr std::ptrdiff_t offset = sizeof(Assembly);  // after loading player character into register
 
         static void PreInstall()
         {
             const auto src = REL::Relocation{ id, 0 }.address();
-            const auto pc = REL::Relocation{ REL::ID(403521), 0 }.address();
+            const auto pc = REL::Relocation{ RELOCATION_ID(0, 403521), 0 }.address();
             const auto assembly = Assembly{ .disp = static_cast<std::int32_t>(pc - (src + sizeof(Assembly))) };
-#        ifdef SKYRIMVR
             REL::safe_write(src, &assembly, sizeof(assembly));
-#        else
-            REL::WriteSafe(src, &assembly, sizeof(assembly));
-#        endif
         }
-#    endif
+#endif
 
         static bool JmpThunk(const RE::TESObjectREFR* obj, [[maybe_unused]] const RE::TESObjectREFR* unused1, [[maybe_unused]] void* unused2, double& result)
         {
             result = 0.0;
-#    ifdef DETOURS
+#ifdef DETOURS
             const auto pc = RE::PlayerCharacter::GetSingleton();
-#    else
+#else
             // used custom assembly to get PlayerCharacter*
             const auto pc = static_cast<const RE::PlayerCharacter*>(unused2);
-#    endif
+#endif
             if (pc && obj) {
-                const auto npc = obj->data.objectReference->As<RE::TESNPC>();
-                if (npc && (manager::GetIsRaceByProxy(pc->race, npc->race) ||
-                               manager::GetIsRaceByProxy(npc->race, pc->race))) {
+                const auto  npc = obj->data.objectReference->As<RE::TESNPC>();
+                const auto* race = GetActualRace(pc);
+                if (npc && (manager::GetIsRaceByProxy(race, npc->race) ||
+                               manager::GetIsRaceByProxy(npc->race, race))) {
                     result = 1.0;
                 }
             }
-#    ifdef DETOURS
+#ifdef DETOURS
             if (result == 0.0) {
                 return hook::FuncStorage<SameRaceAsPC>::func(obj, unused1, unused2, result);
             }
-#    endif
+#endif
             LOG_TO_CONSOLE(SameRace)
             return true;
         }
     };
-#endif
 #undef LOG_TO_CONSOLE
 
     // thunk for TESObjectARMA::IsValidRace
@@ -303,16 +307,18 @@ namespace rcs::hook
         logs::info("Using Detours"sv);
 #endif
 
+        actorRaceOffset = REL::Module::get().version() >= SKSE::RUNTIME_SSE_1_6_629 ? 0x1F8 : 0x1F0;
+
         const bool hasProxy = std::ranges::any_of(manager::races,
             [](const auto& race) { return race.proxy != nullptr; });
         if (!manager::conditionProxies.empty() || hasProxy) {
-#ifdef SKYRIM_SUPPORT_AE
-            InstallHooks<GetIsRace, SameRace, GetPCIsRace, SameRaceAsPC>();
-#else
             InstallHooks<GetIsRace, SameRace>();
-#endif
+            if (REL::Module::IsAE()) {
+                InstallHooks<GetPCIsRace, SameRaceAsPC>();
+            }
         }
         if (hasProxy) {
+            manager::Initialize();
             InstallHooks<Actor::GetRace, ActorBase::GetRace, SetRace>();
         }
 

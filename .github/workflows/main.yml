@@ -63,10 +63,13 @@ jobs:
           actions-cache-folder: ".xmake-cache"
           actions-cache-key: ${{ runner.os }}
 
-      - name: Build
+      - name: Build(release)
         run: |
           xmake f -v -y -m release
-          xmake -vD -y -g default
+          xmake -vD -y
+
+      - name: Build(releasedbg)
+        run: |
           xmake f -v -y -m releasedbg
           xmake -vD -y
 

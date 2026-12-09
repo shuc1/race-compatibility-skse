@@ -18,8 +18,6 @@ namespace rcs::form
 
         auto t = [&] {
             // do not support lookup by id, "0x800" will be treated as editor id
-            // // BSFixedString(std::string_view) will copy the original string other than the span
-            // // must alloc a new string before passing to LookupByEditorID/LookupForm
             if (const auto splitLoc = form.find('|'); splitLoc != std::string_view::npos) {
                 // "OhmesRaht.esp|800" or "OhmesRaht.esp|0x800"
                 const auto namePart = form.substr(0, splitLoc);
@@ -29,9 +27,10 @@ namespace rcs::form
                 }
                 RE::FormID id{};
                 std::from_chars(idPart.data(), idPart.data() + idPart.size(), id, 16);
-                return cache.dataHandler->template LookupForm<T>(id, std::string{ namePart });
+                return cache.dataHandler->template LookupForm<T>(id, namePart);
             } else {
                 // "OhmesRahtRace"
+                // LookupByEditorID constructs a BSFixedString, which requires a null-terminated string.
                 return RE::TESForm::LookupByEditorID<T>(std::string{ form });
             }
         }();

@@ -11,6 +11,7 @@ set_encodings("utf-8")
 local currentdir = os.scriptdir()
 -- generate Version.h
 set_configvar("PROJECT_NAME", projectname)
+set_configvar("PROJECT_TITLE", projecttitle)
 set_configvar("CONFIG_KEY", projectabbr)
 set_configvar("CONFIG_DIR", path.join("data", plugindir, string.lower(projectabbr)))
 add_configfiles("(include/Version.h.in)", {prefixdir = path.basename(currentdir)})
@@ -39,33 +40,22 @@ rule("rcs", function()
     end)
 end)
 
--- builds
-local buildtable = {
-    { ver = "se", dep = "commonlibsse.se" },
-    { ver = "ae", dep = "commonlibsse.ae" },
-    { ver = "ae1170", dep = "commonlibsse.ae1170" },
-    { ver = "vr", dep = "commonlibvr" }
-}
-
 -- dll
 -- default build
-for _, build in ipairs(buildtable) do
-    target(string.lower(projectabbr) .. "." .. build.ver, function()
-        set_group("default")
-        add_deps(build.dep)
-        set_targetdir(path.join("$(builddir)", "$(mode)", build.ver))
-        add_rules("rcs")
-    end)
-end
+target(string.lower(projectabbr) .. ".ng", function()
+    set_group("default")
+    add_deps("commonlibsse-ng")
+    set_targetdir(path.join("$(builddir)", "$(mode)", "default"))
+    add_rules("rcs")
+end)
+
 -- detour build
-for _, build in ipairs(buildtable) do
-    target(string.lower(projectabbr) .. "." .. build.ver .. ".detours", function()
-        set_group("detours")
-        add_deps(build.dep)
-        -- add detours specific rules
-        add_packages("microsoft-detours")
-        add_defines("DETOURS", { public = false })
-        set_targetdir(path.join("$(builddir)", "detours", "$(mode)", build.ver))
-        add_rules("rcs")
-    end)
-end
+target(string.lower(projectabbr) .. ".ng.detours", function()
+    set_group("detours")
+    add_deps("commonlibsse-ng")
+    -- add detours specific rules
+    add_packages("microsoft-detours")
+    add_defines("DETOURS", { public = false })
+    set_targetdir(path.join("$(builddir)", "$(mode)", "detours"))
+    add_rules("rcs")
+end)

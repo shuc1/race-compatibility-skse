@@ -27,7 +27,7 @@ namespace rcs::hook
 
     template <typename T>
     concept HasID = requires {
-        requires std::same_as<decltype(T::id), const REL::ID>;
+        requires std::same_as<decltype(T::id), const REL::RelocationID>;
     };
 
     template <typename T>
@@ -59,21 +59,13 @@ namespace rcs::hook
         static_assert(sizeof(Assembly) == 0xE);
 #pragma pack(pop)
 
-#ifdef SKYRIMVR
         REL::safe_write(a_src, &assembly, sizeof(assembly));
-#else
-        REL::WriteSafe(a_src, &assembly, sizeof(assembly));
-#endif
     }
 
     template <HasCallThunk T>
     auto WriteCallToThunk(std::uintptr_t a_src) -> std::uintptr_t
     {
-#ifdef SKYRIMVR
         static SKSE::Trampoline trampoline;
-#else
-        static REL::Trampoline trampoline;
-#endif
         trampoline.create(14);
         return trampoline.write_call<5>(a_src, T::CallThunk);
     }

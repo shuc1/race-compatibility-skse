@@ -8,6 +8,7 @@ namespace rcs
     inline constexpr auto VERSION_ALTER = ${VERSION_ALTER};
     inline constexpr auto VERSION_BUILD = "${VERSION_BUILD}"sv;
     inline constexpr auto PROJECT_NAME = "${PROJECT_NAME}"sv;
+    inline constexpr auto PROJECT_TITLE = "${PROJECT_TITLE}"sv;
     inline constexpr auto CONFIG_KEY = "${CONFIG_KEY}"sv;
     inline constexpr auto CONFIG_DIR = R"(${CONFIG_DIR})"sv;
 }
