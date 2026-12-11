@@ -2,34 +2,7 @@
 <config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
     xsi:noNamespaceSchemaLocation="http://qconsulting.ca/fo3/ModConfig5.0.xsd">
     <moduleName>${PROJECT_TITLE}</moduleName>
-    <installSteps order="Explicit">
-        <installStep name="Main">
-            <optionalFileGroups order="Explicit">
-                <group name="DLL" type="SelectExactlyOne">
-                    <plugins order="Explicit">
-                        <plugin name="default">
-                            <description>Recommended for normal use. Supports Skyrim SE, AE and VR.</description>
-                            <image path="fomod/images/cover.png" />
-                            <files>
-                                <folder source="default/" destination="${FOMOD_PLUGIN_DIR}" />
-                            </files>
-                            <typeDescriptor>
-                                <type name="Recommended" />
-                            </typeDescriptor>
-                        </plugin>
-                        <plugin name="detours">
-                            <description>Uses Detours for hooking to achieve max compatibility with other plugins that modify the same functions. Supports Skyrim SE, AE and VR.</description>
-                            <image path="fomod/images/cover.png" />
-                            <files>
-                                <folder source="detours/" destination="${FOMOD_PLUGIN_DIR}" />
-                            </files>
-                            <typeDescriptor>
-                                <type name="Optional" />
-                            </typeDescriptor>
-                        </plugin>
-                    </plugins>
-                </group>
-            </optionalFileGroups>
-        </installStep>
-    </installSteps>
+    <requiredInstallFiles>
+        <folder source="skse" destination="skse" />
+    </requiredInstallFiles>
 </config>

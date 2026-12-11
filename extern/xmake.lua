@@ -114,7 +114,6 @@ rule("commonlib", function()
             shareddir .. "/include/(REX/**.h)",
             { public = true }
         )
-        target:add("defines", "ENABLE_SKYRIM_SE=1", "ENABLE_SKYRIM_AE=1", "ENABLE_SKYRIM_VR=1", "HAS_SKYRIM_MULTI_TARGETING=1", { public = true })
 
         local version = os.iorunv("git", { "-C", libdir, "describe", "--tags", "--always", "--dirty" }):trim()
         target:add("defines", "COMMONLIB_VERSION=\"" .. version .. "\"")
@@ -185,5 +184,12 @@ end)
 -- define targets
 target("commonlibsse-ng", function()
     set_values("lib_dir", path.join(currentdir, "commonlibsse-ng"))
+    add_defines("ENABLE_SKYRIM_SE=1", "ENABLE_SKYRIM_AE=1", "ENABLE_SKYRIM_VR=1", "HAS_SKYRIM_MULTI_TARGETING=1", { public = true })
+    add_rules("commonlib")
+end)
+
+target("commonlibsse-ng-ae", function()
+    set_values("lib_dir", path.join(currentdir, "commonlibsse-ng"))
+    add_defines("ENABLE_SKYRIM_AE=1", { public = true })
     add_rules("commonlib")
 end)

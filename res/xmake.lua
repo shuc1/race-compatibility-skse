@@ -1,11 +1,7 @@
-
-local prefixdir = path.basename(os.scriptdir())
-
--- generate files
--- fomod info files
+-- fomod metadata and required files
 set_configvar("PROJECT_TITLE", projecttitle)
-set_configvar("FOMOD_PLUGIN_DIR", plugindir)
-add_configfiles("(fomod/**.in)", {prefixdir = prefixdir})
+add_configfiles("(fomod/*.xml.in)", {prefixdir = path.basename(os.scriptdir())})
+
 -- papyrus
 
 rule("papyrus", function()

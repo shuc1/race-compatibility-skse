@@ -5,7 +5,11 @@ namespace
 {
     using namespace rcs;
 
+#ifdef EXCLUSIVE_SKYRIM_AE
+    constexpr std::ptrdiff_t actorRaceOffset = 0x1F8;  // AE 1.6.629+ layout
+#else
     std::ptrdiff_t actorRaceOffset{};
+#endif
 
     auto GetActualRace(const RE::Actor* actor) noexcept -> const RE::TESRace*
     {
@@ -307,7 +311,9 @@ namespace rcs::hook
         logs::info("Using Detours"sv);
 #endif
 
+#ifndef EXCLUSIVE_SKYRIM_AE
         actorRaceOffset = REL::Module::get().version() >= SKSE::RUNTIME_SSE_1_6_629 ? 0x1F8 : 0x1F0;
+#endif
 
         const bool hasProxy = std::ranges::any_of(manager::races,
             [](const auto& race) { return race.proxy != nullptr; });

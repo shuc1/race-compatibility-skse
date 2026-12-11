@@ -66,17 +66,26 @@ jobs:
       - name: Build(release)
         run: |
           xmake f -v -y -m release
-          xmake -vD -y
+          xmake build -vD -y rcs.ng.detours
 
       - name: Build(releasedbg)
         run: |
           xmake f -v -y -m releasedbg
-          xmake -vD -y
+          xmake build -vD -y rcs.ng.detours
 
       - name: Pack and Extract Matrix for Publishing
         id: pack
         run: |
-          $output = xmake pack 2>&1
+          $output = @()
+          foreach ($mode in @('release', 'releasedbg')) {
+              xmake f -y -m $mode
+              if ($LASTEXITCODE -ne 0) { exit 1 }
+              $output += xmake pack rcs.ng.detours 2>&1
+              if ($LASTEXITCODE -ne 0) {
+                  $output | Write-Output
+                  exit 1
+              }
+          }
           $packageList = @()
           foreach ($line in ($output -split '\r?\n')) {
               if ($line -match '\[package\]:\s*(.*)') {

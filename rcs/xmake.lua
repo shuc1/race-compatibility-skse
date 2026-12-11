@@ -21,7 +21,6 @@ rule("rcs", function()
     on_load(function(target)
         import("core.project.project")
 
-        target:set("default", true)
         target:set("arch", "x64")
         target:set("kind", "shared")
         target:set("basename", project.name()) -- dll name
@@ -41,21 +40,32 @@ rule("rcs", function()
 end)
 
 -- dll
--- default build
-target(string.lower(projectabbr) .. ".ng", function()
-    set_group("default")
+-- direct-hooking build
+target(string.lower(projectabbr) .. ".ng.direct", function()
+    set_default(false)
+    set_group("direct")
     add_deps("commonlibsse-ng")
-    set_targetdir(path.join("$(builddir)", "$(mode)", "default"))
+    set_targetdir(path.join("$(builddir)", "$(mode)", "ng", "direct"))
     add_rules("rcs")
 end)
 
--- detour build
+-- detours build
 target(string.lower(projectabbr) .. ".ng.detours", function()
+    set_default(true)
     set_group("detours")
     add_deps("commonlibsse-ng")
     -- add detours specific rules
     add_packages("microsoft-detours")
     add_defines("DETOURS", { public = false })
-    set_targetdir(path.join("$(builddir)", "$(mode)", "detours"))
+    set_targetdir(path.join("$(builddir)", "$(mode)", "ng", "detours"))
+    add_rules("rcs")
+end)
+
+-- AE-only direct-hooking build
+target(string.lower(projectabbr) .. ".ae.direct", function()
+    set_default(false)
+    set_group("direct")
+    add_deps("commonlibsse-ng-ae")
+    set_targetdir(path.join("$(builddir)", "$(mode)", "ae", "direct"))
     add_rules("rcs")
 end)

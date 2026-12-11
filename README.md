@@ -20,20 +20,20 @@ cd race-compatibility-skse
 For the project `release` build, run the following command:
 ```bash
 xmake f -m release
-xmake
+xmake -b rcs.ng.detours
 ```
 
 For `releasedbg` build, run:
 ```bash
 xmake f -m releasedbg
-xmake
+xmake -b rcs.ng.detours
 ```
 
 > ***Note:*** *This will generate a `build/` directory in the **project's root directory** with the build output.*
-### Build Fomod (Optional)
-To build the Fomod files, run:
+### Package
+To build the package:
 ```bash
-xmake pack
+xmake pack rcs.ng.detours
 ```
 
 > ***Note:*** *Zip files for the main fomod will be generated in the `build/xpack` directory.*
