@@ -315,8 +315,7 @@ namespace rcs::hook
         actorRaceOffset = REL::Module::get().version() >= SKSE::RUNTIME_SSE_1_6_629 ? 0x1F8 : 0x1F0;
 #endif
 
-        const bool hasProxy = std::ranges::any_of(manager::races,
-            [](const auto& race) { return race.proxy != nullptr; });
+        const bool hasProxy = std::ranges::any_of(manager::races, [](const auto& race) { return race.proxy != nullptr; });
         if (!manager::conditionProxies.empty() || hasProxy) {
             InstallHooks<GetIsRace, SameRace>();
             if (REL::Module::IsAE()) {

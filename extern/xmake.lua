@@ -39,7 +39,7 @@ option("commonlib_random", function ()
 end)
 
 -- require packages
-add_requires("directxmath 2024.02", "directxtk 24.2.0", "rapidcsv v8.92")
+add_requires("directxmath 2024.02", "directxtk 24.2.0", "rapidcsv", { public = false })
 add_requires("spdlog", { configs = { header_only = false, wchar = true, std_format = true } })
 if has_config("commonlib_ini") then add_requires("simpleini") end
 if has_config("commonlib_json") then add_requires("glaze") end
