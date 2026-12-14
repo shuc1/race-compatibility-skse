@@ -6,15 +6,15 @@
         ["cmake#f56260b5"] = {
             repo = {
                 branch = "master",
-                commit = "0cdba574b9b51a5e27b3f3324c03452e3dab830c",
+                commit = "98e88729d728797b83645fc5cfba5227552e80d3",
                 url = "https://github.com/xmake-io/xmake-repo.git"
             },
-            version = "4.3.4"
+            version = "4.5.1"
         },
         ["directxmath 2024.02#f56260b5"] = {
             repo = {
                 branch = "master",
-                commit = "0cdba574b9b51a5e27b3f3324c03452e3dab830c",
+                commit = "98e88729d728797b83645fc5cfba5227552e80d3",
                 url = "https://github.com/xmake-io/xmake-repo.git"
             },
             version = "2024.02"
@@ -22,7 +22,7 @@
         ["directxtk 24.2.0#f56260b5"] = {
             repo = {
                 branch = "master",
-                commit = "0cdba574b9b51a5e27b3f3324c03452e3dab830c",
+                commit = "98e88729d728797b83645fc5cfba5227552e80d3",
                 url = "https://github.com/xmake-io/xmake-repo.git"
             },
             version = "24.2.0"
@@ -30,7 +30,7 @@
         ["glaze#f56260b5"] = {
             repo = {
                 branch = "master",
-                commit = "0cdba574b9b51a5e27b3f3324c03452e3dab830c",
+                commit = "98e88729d728797b83645fc5cfba5227552e80d3",
                 url = "https://github.com/xmake-io/xmake-repo.git"
             },
             version = "v9.1.0"
@@ -38,7 +38,7 @@
         ["microsoft-detours#f56260b5"] = {
             repo = {
                 branch = "master",
-                commit = "0cdba574b9b51a5e27b3f3324c03452e3dab830c",
+                commit = "98e88729d728797b83645fc5cfba5227552e80d3",
                 url = "https://github.com/xmake-io/xmake-repo.git"
             },
             version = "2023.6.8"
@@ -46,7 +46,7 @@
         ["ninja#f56260b5"] = {
             repo = {
                 branch = "master",
-                commit = "0cdba574b9b51a5e27b3f3324c03452e3dab830c",
+                commit = "98e88729d728797b83645fc5cfba5227552e80d3",
                 url = "https://github.com/xmake-io/xmake-repo.git"
             },
             version = "v1.13.2"
@@ -54,7 +54,7 @@
         ["rapidcsv#f56260b5"] = {
             repo = {
                 branch = "master",
-                commit = "0cdba574b9b51a5e27b3f3324c03452e3dab830c",
+                commit = "98e88729d728797b83645fc5cfba5227552e80d3",
                 url = "https://github.com/xmake-io/xmake-repo.git"
             },
             version = "v9.09"
@@ -62,7 +62,7 @@
         ["spdlog#09c8c173"] = {
             repo = {
                 branch = "master",
-                commit = "0cdba574b9b51a5e27b3f3324c03452e3dab830c",
+                commit = "98e88729d728797b83645fc5cfba5227552e80d3",
                 url = "https://github.com/xmake-io/xmake-repo.git"
             },
             version = "v1.17.0"
