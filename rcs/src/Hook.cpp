@@ -96,7 +96,7 @@ namespace
             actor->SwitchRace(const_cast<RE::TESRace*>(target), is_player);
 #endif
             // SwitchRace can return without changing the actor's race.
-            if (GetActualRace(actor) != target) {
+            if (GetActualRace(actor) == current) {
                 return;
             }
             manager::UpdateOriginRace(actorID, current, target, origin != nullptr);

@@ -149,19 +149,16 @@ namespace rcs::manager
         return it != originRaces.end() ? it->second : nullptr;
     }
 
-    void UpdateOriginRace(RE::FormID actor_id, const RE::TESRace* previous, const RE::TESRace* current, bool had_origin)
+    void UpdateOriginRace(RE::FormID actor_id, const RE::TESRace* previous, const RE::TESRace* target, bool had_origin)
     {
-        if (!IsAlternateForm(current)) {
-            if (had_origin) {
+        if (had_origin) {
+            if (!IsAlternateForm(target)) {
                 originRaces.erase(actor_id);
             }
             return;
         }
-        if (had_origin || IsAlternateForm(previous)) {
-            return;
-        }
         // only proxied race needs this
-        if (GetRaceProxy(previous)) {
+        if (IsAlternateForm(target) && !IsAlternateForm(previous) && GetRaceProxy(previous)) {
             originRaces.try_emplace(actor_id, previous);
         }
     }

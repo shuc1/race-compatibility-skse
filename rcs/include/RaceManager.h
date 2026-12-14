@@ -124,7 +124,7 @@ namespace rcs::manager
     [[nodiscard]] auto ResolveTargetRace(const RE::TESRace* origin, const RE::TESRace* target) noexcept -> const RE::TESRace*;
     [[nodiscard]] auto GetOriginRace(const RE::FormID actor_id) noexcept -> const RE::TESRace*;
     // after successful switch; had_origin is from the pre-switch lookup
-    void UpdateOriginRace(RE::FormID actor_id, const RE::TESRace* previous, const RE::TESRace* current, bool had_origin);
+    void UpdateOriginRace(RE::FormID actor_id, const RE::TESRace* previous, const RE::TESRace* target, bool had_origin);
     // summary
     void LogSummary();
 
