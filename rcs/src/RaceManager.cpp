@@ -2,16 +2,6 @@
 
 namespace rcs::manager
 {
-    namespace
-    {
-        std::uintptr_t scriptVtable{};
-    }
-
-    void Initialize() noexcept
-    {
-        scriptVtable = RE::BSScript::Internal::ScriptFunction::VTABLE[0].address();
-    }
-
     void EmplaceRaceProxy(const RE::TESRace* race, const RE::TESRace* proxy, std::size_t offset) noexcept
     {
         raceIndices.emplace(race, manager::races.size());
@@ -80,27 +70,15 @@ namespace rcs::manager
     auto IsGetRaceExcluded(const RE::BSScript::StackFrame* frame, const RE::TESRace* current) noexcept
         -> bool
     {
-        // non-null GetRace caller frame should be a ScriptFunction.
-        // owningObjectType should be non-null.
-        // check anyway
-
-        if (!frame->owningObjectType || !frame->owningFunction) {
+        const auto* function = frame->owningFunction.get();
+        if (!function) {
             return false;
         }
-        const auto script = getRaceExclusions.find(frame->owningObjectType->name);
-        if (script == getRaceExclusions.end()) {
+        const auto script = getRaceExclusions.find(function->GetObjectTypeName());
+        if (script == getRaceExclusions.end() || function->GetIsNative()) {
             return false;
         }
-
-        using ScriptFunction = RE::BSScript::Internal::ScriptFunction;
-        const auto*    binding = frame->owningFunction.get();
-        std::uintptr_t vtable;
-        std::memcpy(&vtable, reinterpret_cast<const std::byte*>(binding), sizeof(vtable));
-        if (vtable != scriptVtable) {
-            return false;
-        }
-        const auto* function = static_cast<const ScriptFunction*>(binding);
-        const auto  it = script->second.find(FunctionKeyView{ function->name, function->stateName });
+        const auto it = script->second.find(FunctionKeyView{ function->GetName(), function->GetStateName() });
         if (it == script->second.end()) {
             return false;
         }

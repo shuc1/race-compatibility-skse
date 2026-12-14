@@ -323,7 +323,6 @@ namespace rcs::hook
             }
         }
         if (hasProxy) {
-            manager::Initialize();
             InstallHooks<Actor::GetRace, ActorBase::GetRace, SetRace>();
         }
 

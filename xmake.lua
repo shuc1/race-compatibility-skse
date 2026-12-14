@@ -9,7 +9,7 @@ projecttitle = "Race Compatibility SKSE"
 projectabbr = "RCS"
 
 set_project(projectname)
-set_version("3.0.0-preview.10", {build = "%Y%m%d"})
+set_version("3.0.0-preview.11", {build = "%Y%m%d"})
 set_license("GPL-3.0")
 
 set_policy("package.requires_lock", true)

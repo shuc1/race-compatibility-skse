@@ -108,7 +108,6 @@ namespace rcs::manager
     using FunctionExclusions = std::unordered_map<FunctionKey, std::vector<std::size_t>, FunctionKeyHash, std::equal_to<>>;  // sorted and unique group offsets
     inline std::unordered_map<RE::BSFixedString, FunctionExclusions, RE::BSCRC32<RE::BSFixedString>> getRaceExclusions{};
 
-    void Initialize() noexcept;
     // emplace
     void EmplaceRaceProxy(const RE::TESRace* race, const RE::TESRace* proxy, std::size_t offset) noexcept;
     void EmplaceConditionProxies(const RE::TESRace* race, std::vector<const RE::TESRace*>&& proxies) noexcept;
